@@ -17,6 +17,65 @@
             }
         }
     </script>
+
+<style>
+.thinking-state {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    animation: neuralGlow 2.4s ease-in-out infinite;
+}
+.thinking-state::after {
+    content: "";
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #34d399, #6ee7b7, transparent);
+    background-size: 200% 100%;
+    animation: neuralFlow 2s linear infinite;
+    opacity: .85;
+}
+@keyframes neuralGlow {
+    0%, 100% { box-shadow: 0 0 5px rgba(52, 211, 153, .08); }
+    50% { box-shadow: 0 0 18px rgba(52, 211, 153, .24); }
+}
+@keyframes neuralFlow {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .thinking-state, .thinking-state::after {
+        animation: none;
+    }
+}
+
+.streaming-answer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.8;
+}
+.streaming-cursor::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 3px;
+    vertical-align: -2px;
+    background: #34d399;
+    animation: cursorBlink 0.8s steps(2, start) infinite;
+}
+@keyframes cursorBlink {
+    to { visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .streaming-cursor::after { animation: none; }
+}
+
+</style>
+
 </head>
 <body class="bg-obsidian-950 text-gray-100 h-screen flex flex-col font-sans">
     <header class="bg-obsidian-900 border-b border-obsidian-800 p-4 flex justify-between items-center shadow-md">
@@ -24,11 +83,8 @@
             <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> DAVID Alyi studio
         </h1>
         <div class="flex items-center gap-3">
-            <select id="model-select" class="bg-obsidian-950 border border-obsidian-800 text-xs rounded-lg px-2.5 py-1.5 text-gray-200 focus:outline-none focus:border-emerald-500">
-                <option value="groq">Groq (davidalyiai)</option>
-                <option value="gemini">Gemini (davidalyi)</option>
-            </select>
-            
+
+
         </div>
     </header>
 
@@ -42,74 +98,303 @@
     </main>
 
     <footer class="bg-obsidian-900 border-t border-obsidian-850 p-4">
-        <form id="chat-form" class="max-w-3xl mx-auto flex gap-2">
-            <input id="user-input" type="text" placeholder="Message DAVID Alyi studio..." class="flex-1 bg-obsidian-950 border border-obsidian-800 rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-emerald-500 text-gray-100">
-            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-3 rounded-xl text-sm font-semibold transition">Send</button>
+        <form id="chat-form" class="max-w-3xl mx-auto">
+            <div id="image-preview" class="hidden mb-3 bg-obsidian-950 border border-obsidian-800 rounded-xl p-2 flex items-center gap-3">
+                <img id="preview-img" class="w-16 h-16 object-cover rounded-lg" alt="Selected image">
+                <span id="preview-name" class="text-xs text-gray-300 flex-1 truncate"></span>
+                <button type="button" id="remove-image" class="text-red-400 px-3 py-2">Remove</button>
+            </div>
+
+            <div class="flex items-center gap-2 bg-obsidian-950 border border-obsidian-800 rounded-2xl p-2 focus-within:border-emerald-500">
+                <input id="image-input" type="file" accept="image/*" class="hidden">
+
+                <button type="button" id="attach-btn" title="Add picture"
+                    class="w-11 h-11 rounded-xl bg-obsidian-800 hover:bg-obsidian-850 text-white text-2xl flex-shrink-0">+</button>
+
+                <input id="user-input" type="text" placeholder="Message DAVID Alyi studio..."
+                    class="flex-1 min-w-0 bg-transparent px-2 py-3 text-sm text-gray-100 focus:outline-none">
+
+                <button type="submit" id="send-btn"
+                    class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-3 rounded-xl text-sm font-semibold">Send</button>
+            </div>
+            <p id="input-status" class="text-xs text-gray-500 mt-2 px-1">Add a picture or ask DAVID AI anything.</p>
         </form>
     </footer>
 
-    
 <script>
 const form = document.getElementById('chat-form');
 const input = document.getElementById('user-input');
 const container = document.getElementById('chat-container');
+const imageInput = document.getElementById('image-input');
+const attachBtn = document.getElementById('attach-btn');
+const preview = document.getElementById('image-preview');
+const previewImg = document.getElementById('preview-img');
+const previewName = document.getElementById('preview-name');
+const removeImageBtn = document.getElementById('remove-image');
+
+const sendButton = document.getElementById('send-btn');
+const statusText = document.getElementById('input-status');
 
 const API_URL = 'https://davidaibanked.alyidavid48.workers.dev/api/chat';
 
-function addMessage(text, type) {
+let selectedImage = null;
+
+
+function addMessage(text, type, imageUrl = null) {
     const row = document.createElement('div');
-    row.className = type === 'user'
-        ? 'flex justify-end'
-        : 'flex items-start gap-3';
+    row.className = type === 'user' ? 'flex justify-end' : 'flex items-start gap-3';
 
     const box = document.createElement('div');
     box.className = type === 'user'
         ? 'bg-emerald-600 text-white p-3 rounded-xl max-w-[85%] text-sm'
         : 'bg-obsidian-850 p-4 rounded-xl border border-obsidian-800 max-w-[85%] text-sm text-gray-200';
 
-    box.textContent = text;
+    if (text) {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = text;
+        paragraph.className = 'whitespace-pre-wrap';
+        box.appendChild(paragraph);
+    }
+
+    if (imageUrl) {
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.alt = 'Attached picture';
+        img.className = 'mt-2 max-w-full max-h-64 rounded-lg object-contain';
+        box.appendChild(img);
+    }
+
     row.appendChild(box);
     container.appendChild(row);
     container.scrollTop = container.scrollHeight;
-
     return box;
 }
+
+function clearSelectedImage() {
+    selectedImage = null;
+    imageInput.value = '';
+    preview.classList.add('hidden');
+    previewImg.removeAttribute('src');
+    previewName.textContent = '';
+}
+
+attachBtn.addEventListener('click', () => imageInput.click());
+
+imageInput.addEventListener('change', async () => {
+    const file = imageInput.files && imageInput.files[0];
+    if (!file) return;
+
+    clearSelectedImage();
+    if (file.size > 20 * 1024 * 1024) {
+        statusText.textContent = 'Please choose an image smaller than 20 MB.';
+        return;
+    }
+
+    statusText.textContent = 'Preparing picture...';
+
+    try {
+        const supported = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+        let uploadFile = file;
+
+        if (!supported.includes(file.type) || file.size > 6 * 1024 * 1024) {
+            if (file.type === 'image/gif') {
+                throw new Error('This GIF is too large. Please choose one smaller than 6 MB.');
+            }
+
+            if (typeof createImageBitmap !== 'function') {
+                throw new Error('This browser cannot convert this image format.');
+            }
+
+            const bitmap = await createImageBitmap(file);
+            const canvas = document.createElement('canvas');
+            let scale = Math.min(1, 3000 / Math.max(bitmap.width, bitmap.height));
+            let blob = null;
+
+            for (let attempt = 0; attempt < 7; attempt++) {
+                canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+                canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+                blob = await new Promise(resolve =>
+                    canvas.toBlob(resolve, 'image/jpeg', 0.88 - attempt * 0.07)
+                );
+
+                if (blob && blob.size <= 6 * 1024 * 1024) break;
+                scale *= 0.8;
+            }
+
+            if (bitmap.close) bitmap.close();
+
+            if (!blob || blob.size > 6 * 1024 * 1024) {
+                throw new Error('Could not reduce this image enough. Please choose a smaller picture.');
+            }
+
+            uploadFile = new File(
+                [blob],
+                file.name.replace(/\.[^.]+$/, '') + '.jpg',
+                { type: 'image/jpeg' }
+            );
+        }
+
+        const reader = new FileReader();
+        reader.onload = () => {
+            selectedImage = {
+                mimeType: uploadFile.type,
+                data: String(reader.result).split(',')[1],
+                dataUrl: reader.result
+            };
+            previewImg.src = reader.result;
+            previewName.textContent = uploadFile.name;
+            preview.classList.remove('hidden');
+            statusText.textContent = 'Picture ready. Ask DAVID AI about it.';
+        };
+        reader.onerror = () => {
+            statusText.textContent = 'Could not read this picture. Please try again.';
+            clearSelectedImage();
+        };
+        reader.readAsDataURL(uploadFile);
+
+    } catch (error) {
+        statusText.textContent = error.message || 'Could not prepare this picture.';
+        clearSelectedImage();
+    }
+});
+
+removeImageBtn.addEventListener('click', clearSelectedImage);
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const message = input.value.trim();
-    if (!message) return;
+    if (!message && !selectedImage) return;
 
-    addMessage(message, 'user');
+    const imageToSend = selectedImage ? {
+        mimeType: selectedImage.mimeType,
+        data: selectedImage.data
+    } : null;
+
+    addMessage(message || 'Please describe this picture.', 'user',
+        selectedImage ? selectedImage.dataUrl : null);
+
     input.value = '';
+    clearSelectedImage();
 
-    const replyBox = addMessage('Thinking...', 'assistant');
-    const sendButton = form.querySelector('button[type="submit"]');
+    const replyBox = addMessage('thinking...', 'assistant');
+    replyBox.classList.add('thinking-state');
     sendButton.disabled = true;
-    sendButton.textContent = 'Sending...';
+    attachBtn.disabled = true;
+
 
     try {
-        const model = document.getElementById('model-select').value;
-
         const res = await fetch(API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ model, message })
+            body: JSON.stringify({
+                message: message || 'Please describe this picture in detail.',
+                image: imageToSend,
+                mode: 'chat'
+            })
         });
 
-        const data = await res.json();
 
-        if (!res.ok || data.error) {
-            throw new Error(data.error || 'AI server request failed.');
+        if (!res.ok) {
+            let errorMessage = 'AI server request failed.';
+            try {
+                const errorData = await res.json();
+                errorMessage = errorData.error || errorMessage;
+            } catch {}
+            throw new Error(errorMessage);
         }
 
-        replyBox.textContent = data.reply || data.text || 'No response received.';
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('text/event-stream') || !res.body) {
+            throw new Error('DAVID AI received an unexpected response. Please try again.');
+        }
+
+        replyBox.classList.remove('thinking-state');
+        replyBox.replaceChildren();
+
+        const answerText = document.createElement('p');
+        answerText.className = 'streaming-answer streaming-cursor';
+        replyBox.appendChild(answerText);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let receivedText = '';
+        let streamCompleted = false;
+
+        const processEvent = async (line) => {
+            if (!line.startsWith('data:')) return;
+
+            const raw = line.slice(5).trim();
+            if (!raw) return;
+
+            let event;
+            try {
+                event = JSON.parse(raw);
+            } catch {
+                return;
+            }
+
+            if (event.error) throw new Error(event.error);
+
+            if (event.done === true) streamCompleted = true;
+
+            if (typeof event.text === 'string') {
+                for (let i = 0; i < event.text.length; i += 2) {
+                    receivedText += event.text.slice(i, i + 2);
+                    answerText.textContent = receivedText;
+                    container.scrollTop = container.scrollHeight;
+                    await new Promise(resolve => setTimeout(resolve, 25));
+                }
+            }
+        };
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split(/\r?\n/);
+            buffer = lines.pop() || '';
+
+            for (const line of lines) await processEvent(line);
+        }
+
+        buffer += decoder.decode();
+        if (buffer.trim()) await processEvent(buffer);
+
+        if (!streamCompleted) {
+            throw new Error('The response stream ended before completion.');
+        }
+
+        answerText.classList.remove('streaming-cursor');
+
+        if (!receivedText.trim()) {
+            answerText.textContent = 'No response received. Please try again.';
+        }
     } catch (err) {
-        replyBox.textContent = 'Error: ' + err.message;
-        replyBox.classList.add('text-amber-400');
-    } finally {
+            replyBox.classList.remove('thinking-state');
+            const streamedAnswer = replyBox.querySelector('.streaming-answer');
+
+            if (streamedAnswer && streamedAnswer.textContent.trim()) {
+                streamedAnswer.classList.remove('streaming-cursor');
+                const note = document.createElement('p');
+                note.className = 'text-amber-400';
+                note.textContent = 'Connection interrupted. This answer may be incomplete. Please try again.';
+                replyBox.appendChild(note);
+            } else {
+                replyBox.textContent = 'Sorry, DAVID AI could not complete your request. Please try again.';
+                replyBox.classList.add('text-amber-400');
+            }
+        } finally {
         sendButton.disabled = false;
+        attachBtn.disabled = false;
         sendButton.textContent = 'Send';
         container.scrollTop = container.scrollHeight;
     }
