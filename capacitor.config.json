@@ -1,0 +1,8 @@
+{
+  "appId": "com.davidaistudio.app",
+  "appName": "DAVID AI STUDIO",
+  "webDir": "www",
+  "backgroundColor": "#030711",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,9 @@
+{
+  "buildCommand": "node scripts/build-vercel-config.mjs",
+  "outputDirectory": "web",
+  "functions": {
+    "api/**/*.mjs": {
+      "maxDuration": 60
+    }
+  }
+}

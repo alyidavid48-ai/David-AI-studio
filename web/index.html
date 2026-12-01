@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090d19">
+  <meta name="description" content="DAVID AI STUDIO — one connected workspace for conversation, creativity and work.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <title>DAVID AI STUDIO</title>
+  <link rel="stylesheet" href="./styles.css?v=15.3">
+  <script src="./config.js"></script>
+  <script defer src="./cloud.js?v=15.3"></script>
+  <script defer src="./docs.js?v=15.3"></script>
+  <script defer src="./reminders.js?v=15.3"></script>
+  <script defer src="./memory.js?v=15.3"></script>
+  <script defer src="./wake.js?v=15.3"></script>
+  <script defer src="./speech.js?v=15.3"></script>
+  <script defer src="./app.js?v=15.3"></script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="chat-topbar">
+    <button class="icon-button" id="menuButton" aria-label="Open conversation history" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <a class="brand compact-brand" href="#chat" aria-label="DAVID AI STUDIO"><img src="./icon-192.png" alt=""><span><strong>DAVID AI STUDIO</strong><small>One intelligence. One workspace.</small></span></a>
+    <div class="studio-online" id="studioOnline" data-online="false"><span class="online-dot"></span><span id="studioOnlineText">Studio ready</span></div>
+    <div class="top-actions">
+      <button class="icon-button" id="newChatButton" aria-label="New conversation" title="New conversation" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="icon-button" id="moreButton" aria-label="More options" title="More options" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+    </div>
+  </header>
+  <div class="workspace-layout" id="workspaceLayout">
+    <aside class="desktop-sidebar" aria-label="Desktop workspace navigation">
+      <button class="desktop-new-chat" id="desktopNewChatButton" type="button"><span>＋</span> New conversation</button>
+      <div class="desktop-nav-label">WORKSPACE</div>
+      <button class="desktop-nav-item active" id="desktopChatButton" type="button">◉ <span>Conversations</span></button>
+      <button class="desktop-nav-item" id="desktopFilesButton" type="button">▧ <span>Files & images</span></button>
+      <button class="desktop-nav-item" id="desktopSettingsButton" type="button">⚙ <span>Settings</span></button>
+      <div class="desktop-history-title">RECENT HISTORY</div>
+      <div id="desktopHistoryList" class="desktop-history-list"><p class="history-empty">Your conversations will appear here.</p></div>
+      <div class="desktop-sidebar-footer"><img src="./icon-192.png" alt=""><span><strong>DAVID AI STUDIO</strong><small>One intelligence. One workspace.</small></span></div>
+    </aside>
+    <main class="app-main" id="appMain">
+    <section id="chatPanel" class="panel-view chat-screen" aria-label="Text conversation">
+      <div id="chatMessages" class="chat-messages" aria-live="polite" aria-relevant="additions text">
+        <div class="chat-empty" id="chatEmpty"><img src="./icon-192.png" alt=""><h1>What can I help with?</h1><p>Ask, create, plan or explore with DAVID AI.</p></div>
+      </div>
+      <div class="composer-dock">
+        <div id="attachmentPreview" class="attachment-preview" hidden><div><strong id="attachmentName">Selected file</strong><span id="attachmentMeta"></span></div><button id="removeAttachment" class="small-button" type="button" aria-label="Remove attachment">×</button></div>
+        <div class="composer" id="composer">
+          <button id="attachButton" class="composer-icon" type="button" aria-label="Attach files"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <textarea id="promptInput" rows="1" maxlength="20000" placeholder="Reply to DAVID AI" aria-label="Message DAVID AI"></textarea>
+          <button id="dictationButton" class="composer-icon" type="button" aria-label="Voice dictation"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v4m-4 0h8"/></svg></button>
+          <button id="openVoicePanel" class="voice-launch" type="button" aria-label="Start voice conversation"><svg viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m4-15v18m4-14v10m4-7v4"/></svg></button>
+          <button id="sendButton" class="send-button" type="button" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg></button>
+        </div>
+        <p class="composer-note">DAVID AI can make mistakes. Check important information.</p>
+      </div>
+    </section>
+
+    <section id="voicePanel" class="panel-view voice-screen" hidden aria-label="Voice conversation">
+      <div class="voice-topbar">
+        <button class="icon-button" id="voiceMenuButton" type="button" aria-label="Open conversation history"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div class="voice-top-title"><img src="./icon-192.png" alt=""><span>DAVID AI</span></div>
+        <button class="icon-button" id="voiceSettingsButton" type="button" aria-label="Voice appearance settings"><svg viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+      </div>
+      <div class="voice-settings-popover" id="voiceSettingsPopover" hidden>
+        <div class="popover-title">Voice appearance</div>
+        <div class="voice-mode-switch" role="group" aria-label="Choose voice interface">
+          <button id="ui10Button" class="mode-button active" type="button" aria-pressed="true">UI 1.0</button>
+          <button id="ui20Button" class="mode-button" type="button" aria-pressed="false">UI 2.0</button>
+        </div>
+      </div>
+      <div class="voice-center">
+        <div id="voiceStage" class="voice-stage ui10-stage" data-state="ready" role="button" tabindex="0" aria-label="Tap the DA intelligence core to start voice conversation">
+          <div class="voice-rings ring-a"></div><div class="voice-rings ring-b"></div><div class="voice-rings ring-c"></div><div class="voice-radar-sweep"></div>
+          <div class="voice-da-core"><img src="./da-orbital-logo.png" alt="DAVID AI DA orbital identity"></div>
+          <div class="voice-particles particle-one"></div><div class="voice-particles particle-two"></div><div class="voice-particles particle-three"></div>
+          <div class="ui20-energy energy-one"></div><div class="ui20-energy energy-two"></div>
+        </div>
+        <div class="voice-state-copy"><strong id="coreState">READY</strong><span id="coreHint">Tap the DA core to begin.</span></div>
+      </div>
+      <div class="voice-controls">
+        <button id="voiceMuteButton" class="voice-control-button" type="button" aria-pressed="false" disabled aria-label="Mute microphone"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v4m-4 0h8"/></svg><span>Mute</span></button>
+        <button id="voiceSessionButton" class="voice-control-button stop-control" type="button" aria-pressed="false" disabled aria-label="Stop voice conversation"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>Stop</span></button>
+      </div>
+      <span id="voiceStateBadge" class="sr-only">VOICE OFF</span><span id="voiceState" class="sr-only">Voice conversation is off</span>
+    </section>
+
+    <section id="filesPanel" class="panel-view utility-screen" hidden><div class="utility-card"><h2>Files & images</h2><label class="upload-box" for="fileInput"><span class="upload-icon">＋</span><strong>Choose an image or document</strong><span>Images (JPEG, PNG, WebP, GIF) and text, code, CSV, JSON or DOCX files can be analysed.</span></label><input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.txt,.md,.csv,.js,.ts,.py,.html,.css,.json" hidden><img id="imagePreview" class="image-preview" alt="Selected image preview" hidden><label class="field-label" for="imageQuestion">What should DAVID AI look for?</label><textarea id="imageQuestion" class="text-field" rows="3" placeholder="Describe this image..."></textarea><button id="analyzeButton" class="primary-button" type="button" disabled>Understand image</button><div class="image-generator-card"><h3>Create an image</h3><label class="field-label" for="imageGenerationPrompt">Describe the image you want</label><textarea id="imageGenerationPrompt" class="text-field" rows="3" maxlength="4000" placeholder="A cinematic landscape at sunrise..."></textarea><p id="imageQuotaStatus" class="muted" role="status">Sign in to see your daily image allowance.</p><button id="generateImageButton" class="primary-button" type="button">Generate one image</button><div id="generatedImageResult" class="result-card" hidden><img id="generatedImagePreview" class="image-preview" alt="Generated image"><a id="generatedImageDownload" class="small-button link" href="#" target="_blank" rel="noopener">Download image</a></div></div><div id="visionResult" class="result-card" hidden></div></div></section>
+
+    <section id="settingsPanel" class="panel-view utility-screen" hidden><div class="utility-card"><h2>Settings</h2><div class="setting-row stacked account-card" id="wakeCard"><h3 class="account-title">Wake words</h3>
+<label class="memory-toggle"><input type="checkbox" id="wakeEnabled"> <span>Listen for a wake word while this app is open</span></label>
+<label class="memory-toggle"><input type="checkbox" id="wakeDavid" checked> <span>“David”</span></label>
+<label class="memory-toggle"><input type="checkbox" id="wakeAli" checked> <span>“Ali”</span></label>
+<label class="field-label" for="wakeAck">When I hear it, say</label><select id="wakeAck" class="select-field"><option value="hmm">Hmm?</option><option value="yes">Yes?</option><option value="boss">Yes, boss</option><option value="listening">I'm listening</option><option value="custom">Custom…</option></select><input id="wakeCustom" class="text-field" type="text" maxlength="60" placeholder="Your custom reply" hidden>
+<label class="field-label" for="wakeIdle">End the conversation after silence</label><select id="wakeIdle" class="select-field"><option value="1">1 minute</option><option value="3">3 minutes</option><option value="10">10 minutes</option><option value="0">Never (until I tap Stop)</option></select>
+<p class="muted" id="wakeSupport">Say the wake word once at the start of a sentence to open the conversation; you do not need to repeat it for each message, e.g. “David, what's the weather?”. This works only while the app is open on screen. It does not work with the screen off or the app in the background; that needs the native Android service (not included). Audio is processed by your device's speech service. The microphone is active while this is on.</p></div><div class="setting-row stacked account-card" id="memoryCard"><h3 class="account-title">Personal memory</h3>
+<label class="field-label" for="profileName">What should DAVID AI call you?</label><input id="profileName" class="text-field" type="text" maxlength="60" autocomplete="given-name" placeholder="Your name">
+<label class="memory-toggle"><input type="checkbox" id="memoryEnabled" checked> <span>Remember useful things I tell DAVID AI</span></label>
+<p class="muted">The full current conversation is always sent so DAVID AI can follow it. Long-term memory only saves durable facts you state about yourself (never passwords or keys). Saved items are sent to the AI provider with each chat so it can personalise answers. Delete any of them below.</p>
+<div id="memoryList" class="memory-list"><p class="history-empty">Nothing saved yet.</p></div>
+<div class="account-actions"><input id="memoryAddInput" class="text-field" type="text" maxlength="300" placeholder="Add something to remember"><button class="primary-button secondary" id="memoryAddButton" type="button">Add</button><button class="small-button link" id="memoryClearButton" type="button">Delete all</button></div></div><div class="setting-row stacked account-card" id="accountCard"><h3 class="account-title">Account &amp; cloud history</h3>
+<p class="muted" id="accountDisabled" hidden>Cloud sync is not configured. Add SUPABASE_URL and SUPABASE_ANON_KEY to config.js (see CLOUD_SETUP.md). History stays on this device.</p>
+<div id="accountSignedOut" hidden><label class="field-label" for="accountEmailInput">Email</label><input id="accountEmailInput" class="text-field" type="email" autocomplete="email" inputmode="email"><label class="field-label" for="accountPasswordInput">Password</label><input id="accountPasswordInput" class="text-field" type="password" autocomplete="current-password" minlength="8"><div class="account-actions"><button class="primary-button" id="accountSignInButton" type="button">Sign in</button><button class="primary-button secondary" id="accountSignUpButton" type="button">Create account</button><button class="primary-button secondary" id="accountGoogleButton" type="button">Continue with Google</button><button class="small-button link" id="accountResetButton" type="button">Forgot password</button></div></div>
+<div id="accountSignedIn" hidden><p class="muted">Signed in as <strong id="accountEmail"></strong></p><p class="muted" id="cloudStatus"></p><button class="primary-button secondary" id="accountSignOutButton" type="button">Sign out</button></div>
+<p class="muted" id="accountMessage" role="status"></p></div><div class="setting-row stacked"><label class="field-label" for="layoutPreference">Workspace layout</label><select id="layoutPreference" class="select-field"><option value="auto">Automatic — Primary on mobile, Secondary on desktop</option><option value="primary">Primary — Mobile Studio</option><option value="secondary">Secondary — Desktop Studio</option></select><p class="muted">Automatic layout detection is recommended. Your conversations and settings remain shared.</p></div><label class="field-label" for="voiceLanguage">Voice language</label><select id="voiceLanguage" class="select-field"><option value="en-US">English</option><option value="rw-RW">Kinyarwanda (browser support varies)</option></select><label class="field-label" for="voiceChoice">Spoken voice</label><select id="voiceChoice" class="select-field"><option value="">System default</option></select><p class="muted">Wake words: David and Ali. Each remains independently selectable in the planned native companion application; background and screen-off activation are not active in this browser preview.</p><span class="sr-only">NATIVE ANDROID COMPANION REQUIRED</span></div></section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="history-drawer" id="historyDrawer" aria-label="Conversation history" aria-hidden="true">
+    <div class="drawer-head"><div class="drawer-brand"><img src="./icon-192.png" alt=""><strong>DAVID AI</strong></div><button class="icon-button" id="closeDrawerButton" type="button" aria-label="Close history"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+    <button class="drawer-new-chat" id="drawerNewChatButton" type="button"><span>＋</span> New conversation</button>
+    <div class="history-heading">Recent conversations</div><div id="historyList" class="history-list"><p class="history-empty">Your conversations will appear here.</p></div>
+    <div class="drawer-bottom"><button class="drawer-link" id="drawerFilesButton" type="button">＋ Files & images</button><button class="drawer-link" id="drawerSettingsButton" type="button">⚙ Settings</button><div class="local-history-note">History in this preview is stored on this device. Account-based cloud sync is a separate integration.</div></div>
+  </aside>
+  <div class="more-menu" id="moreMenu" hidden><button id="menuRenameButton" type="button">Rename conversation</button><button id="menuDeleteButton" type="button">Delete conversation</button><button id="menuSettingsButton" type="button">Settings</button></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div class="legacy-hidden" aria-hidden="true"><span id="connectionStatus">LOCAL API NOT RUNNING</span><button class="side-link" data-panel="chatPanel"></button><button class="side-link" data-panel="voicePanel"></button><button class="side-link" data-panel="filesPanel"></button><button class="side-link" data-panel="settingsPanel"></button></div>
+</div>
+</body>
+</html>

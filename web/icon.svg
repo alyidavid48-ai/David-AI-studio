@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 512 512"
+     role="img"
+     aria-label="DAVID AI DA app icon">
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#101d3d"/>
+      <stop offset="0.55" stop-color="#071329"/>
+      <stop offset="1" stop-color="#020711"/>
+    </linearGradient>
+    <linearGradient id="letters" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8ffff"/>
+      <stop offset="0.28" stop-color="#48e5ff"/>
+      <stop offset="0.68" stop-color="#078bff"/>
+      <stop offset="1" stop-color="#3152db"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb900"/>
+      <stop offset="0.5" stop-color="#fff16a"/>
+      <stop offset="1" stop-color="#ffb900"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="9" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="8"/>
+      <feOffset dy="7"/>
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.55"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#background)"/>
+  <rect x="12" y="12" width="488" height="488" rx="102"
+        fill="none" stroke="#1b4d83" stroke-width="5" opacity=".75"/>
+
+  <circle cx="256" cy="256" r="190"
+          fill="none" stroke="#087dcc" stroke-width="2" opacity=".2"/>
+  <circle cx="256" cy="256" r="164"
+          fill="none" stroke="#31cfff" stroke-width="2" opacity=".12"/>
+
+  <g fill="url(#letters)" font-family="Arial, Helvetica, sans-serif"
+     font-weight="900" filter="url(#shadow)">
+    <text x="55" y="350" font-size="292">D</text>
+    <text x="230" y="350" font-size="292">A</text>
+  </g>
+
+  <!-- Gold diagonal signature line crossing the DA monogram -->
+  <path d="M55 365 C145 315 218 268 286 218
+           C340 179 392 137 455 91"
+        fill="none" stroke="#8b5b00" stroke-width="25"
+        stroke-linecap="round" opacity=".55"/>
+  <path d="M55 355 C145 305 218 258 286 208
+           C340 169 392 127 455 81"
+        fill="none" stroke="url(#gold)" stroke-width="15"
+        stroke-linecap="round" filter="url(#glow)"/>
+
+  <path d="M447 48 L457 70 L481 73 L463 89 L467 112
+           L447 100 L427 112 L431 89 L413 73 L437 70 Z"
+        fill="url(#gold)" filter="url(#glow)"/>
+
+  <circle cx="72" cy="355" r="8" fill="#fff16a"/>
+</svg>

@@ -1,0 +1,9 @@
+{
+  "name": "david-ai-studio-dev-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check src/core.js && node --check src/index.js && node --check src/image-generation.js && node --check local-server.mjs"
+  }
+}
