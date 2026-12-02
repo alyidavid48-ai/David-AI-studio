@@ -500,102 +500,6 @@
     }
   }
 
-  async function refreshImageQuota() {
-    if (!cloud.enabled || !cloud.signedIn) {
-      $('imageQuotaStatus').textContent = 'Sign in to use image generation. Your allowance is six successful images per Kigali day.';
-      return;
-    }
-    try {
-      const token = await cloud.getAccessToken();
-      const response = await fetch(`${API_BASE}/api/images/quota`, { headers: { Authorization: `Bearer ${token}` } });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Could not load image allowance.');
-      $('imageQuotaStatus').textContent = `${data.remaining} of 6 images remaining today · resets at midnight Kigali time.`;
-    } catch (error) {
-      $('imageQuotaStatus').textContent = error.message;
-    }
-  }
-
-  async function generateOneImage() {
-    const prompt = $('imageGenerationPrompt').value.trim();
-    if (!prompt) { toast('Describe the image you want to create.'); return; }
-    if (!cloud.enabled || !cloud.signedIn || typeof cloud.getAccessToken !== 'function') {
-      toast('Please sign in first to generate and save images.');
-      showPanel('settingsPanel');
-      return;
-    }
-    const button = $('generateImageButton');
-    button.disabled = true;
-    button.textContent = 'Generating...';
-    $('generatedImageResult').hidden = true;
-    $('imageQuotaStatus').textContent = 'Creating one image...';
-    try {
-      const token = await cloud.getAccessToken();
-      const response = await fetch(`${API_BASE}/api/images/generate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ prompt, idempotency_key: crypto.randomUUID() })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || `Image generation failed (${response.status}).`);
-      if (!data.imageUrl) throw new Error('The image was saved but no preview link was returned.');
-      $('generatedImagePreview').src = data.imageUrl;
-      $('generatedImageDownload').href = data.imageUrl;
-      $('generatedImageResult').hidden = false;
-      $('imageQuotaStatus').textContent = `${data.quota.remaining} of 6 images remaining today · resets at midnight Kigali time.`;
-      toast('Your image is ready.');
-    } catch (error) {
-      $('imageQuotaStatus').textContent = error.message;
-      toast(error.message);
-      await refreshImageQuota();
-    } finally {
-      button.disabled = false;
-      button.textContent = 'Generate one image';
-    }
-  }
-
-  async function analyseSelectedImage(question) {
-    const file = state.selectedFile;
-    if (!file) return;
-    addMessage(question, 'user');
-    const answer = addMessage('thinking...', 'assistant', true);
-    const controller = new AbortController();
-    state.controller = controller;
-    $('analyzeButton').disabled = true;
-    setCore('thinking', 'DAVID AI is looking at the image.');
-    try {
-      const form = new FormData();
-      form.append('image', file, file.name);
-      form.append('question', question);
-      const response = await fetch(`${API_BASE}/api/vision`, { method: 'POST', body: form, signal: controller.signal });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || `Vision service error (${response.status})`);
-      const reply = data.reply || data.description;
-      if (typeof reply !== 'string' || !reply.trim()) throw new Error('The vision service returned no explanation.');
-      answer.textContent = reply;
-      answer.parentElement.classList.remove('waiting');
-      setGenerationState(answer, 'complete');
-      addMessageActions(answer.parentElement, answer);
-      persistCurrentThread();
-      $('visionResult').textContent = reply;
-      $('visionResult').hidden = false;
-      setConnection('VISION API CONNECTED', true);
-      speak(reply);
-    } catch (error) {
-      answer.parentElement.classList.remove('waiting');
-      setGenerationState(answer, 'error');
-      answer.textContent = `Image analysis failed: ${error.message}`;
-      persistCurrentThread();
-      setConnection('VISION UNAVAILABLE', false);
-      toast(error.message);
-    } finally {
-      state.controller = null;
-      $('analyzeButton').disabled = false;
-      clearSelectedFile();
-      setCore('ready', 'Your assistant is ready when you are.');
-    }
-  }
-
   function selectFile(file) {
     clearSelectedFile();
     if (!file) return;
@@ -931,9 +835,6 @@
   $('attachButton').addEventListener('click', () => $('fileInput').click());
   $('fileInput').addEventListener('change', event => selectFile(event.target.files && event.target.files[0]));
   $('removeAttachment').addEventListener('click', clearSelectedFile);
-  $('generateImageButton').addEventListener('click', generateOneImage);
-  $('desktopFilesButton').addEventListener('click', () => refreshImageQuota());
-  $('drawerFilesButton').addEventListener('click', () => refreshImageQuota());
   $('analyzeButton').addEventListener('click', () => {
     const file = state.selectedFile;
     const question = $('imageQuestion').value.trim();
@@ -965,7 +866,6 @@
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => toast('Offline shell could not be enabled.')));
   }
-  if (cloud.onChange) cloud.onChange(() => refreshImageQuota());
   fetch(`${API_BASE}/api/health`).then(response => response.json()).then(data => {
     setConnection(data.ok ? 'LOCAL API READY' : 'API CHECK FAILED', Boolean(data.ok));
   }).catch(() => setConnection('LOCAL API NOT RUNNING', false));

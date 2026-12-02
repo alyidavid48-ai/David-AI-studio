@@ -5,8 +5,6 @@ import chatRoute from '../../api/chat.mjs';
 import visionRoute from '../../api/vision.mjs';
 import healthRoute from '../../api/health.mjs';
 import memoryRoute from '../../api/memory/extract.mjs';
-import imageRoute from '../../api/images/generate.mjs';
-import imageQuotaRoute from '../../api/images/quota.mjs';
 
 test('Vercel adapter forwards only allowlisted server-side settings', () => {
   const env = buildWorkerEnv({
@@ -23,7 +21,7 @@ test('Vercel adapter forwards only allowlisted server-side settings', () => {
   assert.equal(env.GROQ_MODEL, 'openai/gpt-oss-120b');
   assert.equal(env.ALLOWED_ORIGINS, 'https://david-preview.vercel.app');
   assert.equal(env.DAVID_ENV, 'preview');
-  assert.equal(env.SUPABASE_SERVICE_ROLE_KEY, 'must-not-be-forwarded');
+  assert.equal('SUPABASE_SERVICE_ROLE_KEY' in env, false);
   assert.equal('VERCEL' in env, false);
 });
 
@@ -70,8 +68,6 @@ test('all Vercel endpoint modules are wired to the shared API core', async () =>
     ['vision', visionRoute, 'POST', '/api/vision'],
     ['health', healthRoute, 'GET', '/api/health'],
     ['memory', memoryRoute, 'POST', '/api/memory/extract'],
-    ['image generation', imageRoute, 'POST', '/api/images/generate'],
-    ['image quota', imageQuotaRoute, 'GET', '/api/images/quota']
   ];
   for (const [name, route, method, path] of routes) {
     assert.equal(typeof route.fetch, 'function', `${name} route must export a fetch handler`);

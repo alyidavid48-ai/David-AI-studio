@@ -14,15 +14,12 @@ node --check web/sw.js
 node --check worker/src/core.js
 node --check worker/src/providers.js
 node --check worker/src/index.js
-node --check worker/src/image-generation.js
 node --check worker/local-server.mjs
 node --check lib/vercel-handler.mjs
 node --check api/chat.mjs
 node --check api/vision.mjs
 node --check api/health.mjs
 node --check api/memory/extract.mjs
-node --check api/images/generate.mjs
-node --check api/images/quota.mjs
 node --check scripts/build-vercel-config.mjs
 node --test worker/test/*.test.mjs
 python -m json.tool web/manifest.webmanifest >/dev/null

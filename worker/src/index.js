@@ -1,7 +1,6 @@
 import {
   parseAllowedOrigins, isOriginAllowed, validateImageMetadata, validateImageSignature, safeModelName, buildSystemPrompt, parseMemoryFacts, sanitizeMemories } from './core.js';
 import { chainFor, buildRequest, markFailure, markSuccess, publicSummary } from './providers.js';
-import { handleImageGeneration, handleImageQuota } from './image-generation.js';
 
 const encoder = new TextEncoder();
 const MAX_MESSAGE_CHARS = 20000;
@@ -257,19 +256,12 @@ async function route(request, env) {
       ok: true,
       environment: env.DAVID_ENV || 'development-only',
       providers: { groqConfigured: Boolean(env.davidaiworkgroqapikey || env.GROQ_API_KEY), geminiConfigured: Boolean(env.geminiapikey || env.GEMINI_API_KEY), ...publicSummary(env) },
-      features: { chat: true, vision: Boolean(env.geminiapikey || env.GEMINI_API_KEY), imageGeneration: Boolean(env.GEMINI_API_KEY || env.geminiapikey) && Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY && env.SUPABASE_SERVICE_ROLE_KEY), imageQuota: true, authentication: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY), persistentHistory: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY) }
+      features: { chat: true, vision: Boolean(env.geminiapikey || env.GEMINI_API_KEY), authentication: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY), persistentHistory: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY) }
     }, 200, headers);
   }
   if (url.pathname === '/api/chat') return request.method === 'POST' ? handleChat(request, env, headers) : errorResponse('Method not allowed.', 405, headers, 'method_not_allowed');
   if (url.pathname === '/api/memory/extract') return request.method === 'POST' ? handleMemoryExtract(request, env, headers) : errorResponse('Method not allowed.', 405, headers, 'method_not_allowed');
   if (url.pathname === '/api/vision') return request.method === 'POST' ? handleVision(request, env, headers) : errorResponse('Method not allowed.', 405, headers, 'method_not_allowed');
-  if (url.pathname === '/api/images/generate' || url.pathname === '/api/images/quota') {
-    if ((url.pathname.endsWith('/generate') && request.method !== 'POST') || (url.pathname.endsWith('/quota') && request.method !== 'GET')) return errorResponse('Method not allowed.', 405, headers, 'method_not_allowed');
-    const result = url.pathname.endsWith('/generate') ? await handleImageGeneration(request, env) : await handleImageQuota(request, env);
-    const merged = new Headers(result.headers);
-    for (const [key, value] of headers.entries()) if (!merged.has(key)) merged.set(key, value);
-    return new Response(result.body, { status: result.status, headers: merged });
-  }
   if (url.pathname.startsWith('/api/')) return errorResponse('API route not found or method not supported.', 404, headers, 'route_not_found');
   return errorResponse('Not found.', 404, headers, 'not_found');
 }
