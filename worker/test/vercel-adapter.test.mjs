@@ -47,11 +47,27 @@ test('Vercel bridge forwards same-origin chat to Cloudflare without browser Orig
   }
 });
 
-test('Vercel bridge rejects missing or unsafe upstream configuration', async () => {
-  const request = new Request('https://david-preview.vercel.app/api/health');
-  const missing = await handleVercelRequest(request, {});
-  assert.equal(missing.status, 503);
+test('Vercel bridge uses the development Preview Worker when no environment variable is supplied', async () => {
+  const originalFetch = globalThis.fetch;
+  let calledUrl;
 
+  globalThis.fetch = async (url) => {
+    calledUrl = String(url);
+    return Response.json({ ok: true }, { status: 200 });
+  };
+
+  try {
+    const request = new Request('https://david-preview.vercel.app/api/health');
+    const response = await handleVercelRequest(request, {});
+    assert.equal(response.status, 200);
+    assert.equal(calledUrl, BASE + '/api/health');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('Vercel bridge rejects unsafe upstream configuration', async () => {
+  const request = new Request('https://david-preview.vercel.app/api/health');
   const unsafe = await handleVercelRequest(request, {
     DAVID_AI_API_BASE_URL: 'http://example.com'
   });
@@ -73,21 +89,40 @@ test('Vercel bridge does not allow arbitrary API paths or methods', async () => 
 });
 
 test('Vercel endpoint modules are wired to the shared bridge', async () => {
-  const routes = [
-    [chatRoute, 'POST', '/api/chat'],
-    [visionRoute, 'POST', '/api/vision'],
-    [healthRoute, 'GET', '/api/health'],
-    [memoryRoute, 'POST', '/api/memory/extract']
-  ];
+  const originalFetch = globalThis.fetch;
+  const calledUrls = [];
 
-  for (const [route, method, path] of routes) {
-    assert.equal(typeof route.fetch, 'function');
-    const request = new Request('https://david-preview.vercel.app' + path, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      ...(method === 'POST' ? { body: JSON.stringify({ message: 'test' }) } : {})
-    });
-    const response = await route.fetch(request);
-    assert.ok([502, 503].includes(response.status), path + ' should report missing local test upstream');
+  globalThis.fetch = async (url) => {
+    calledUrls.push(String(url));
+    return Response.json({ ok: true }, { status: 200 });
+  };
+
+  try {
+    const routes = [
+      [chatRoute, 'POST', '/api/chat'],
+      [visionRoute, 'POST', '/api/vision'],
+      [healthRoute, 'GET', '/api/health'],
+      [memoryRoute, 'POST', '/api/memory/extract']
+    ];
+
+    for (const [route, method, path] of routes) {
+      assert.equal(typeof route.fetch, 'function');
+      const request = new Request('https://david-preview.vercel.app' + path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        ...(method === 'POST' ? { body: JSON.stringify({ message: 'test' }) } : {})
+      });
+      const response = await route.fetch(request);
+      assert.equal(response.status, 200, path + ' should use the shared bridge');
+    }
+
+    assert.deepEqual(calledUrls, [
+      BASE + '/api/chat',
+      BASE + '/api/vision',
+      BASE + '/api/health',
+      BASE + '/api/memory/extract'
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
   }
 });
