@@ -1,82 +1,93 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWorkerEnv, handleVercelRequest } from '../../lib/vercel-handler.mjs';
+import { handleVercelRequest } from '../../lib/vercel-handler.mjs';
 import chatRoute from '../../api/chat.mjs';
 import visionRoute from '../../api/vision.mjs';
 import healthRoute from '../../api/health.mjs';
 import memoryRoute from '../../api/memory/extract.mjs';
 
-test('Vercel adapter forwards only allowlisted server-side settings', () => {
-  const env = buildWorkerEnv({
-    davidaiworkgroqapikey: 'server-groq-secret',
-    geminiapikey: 'server-gemini-secret',
-    GROQ_MODEL: 'openai/gpt-oss-120b',
-    VERCEL_URL: 'david-preview.vercel.app',
-    VERCEL_ENV: 'preview',
-    SUPABASE_SERVICE_ROLE_KEY: 'must-not-be-forwarded',
-    VERCEL: '1'
-  });
-  assert.equal(env.davidaiworkgroqapikey, 'server-groq-secret');
-  assert.equal(env.geminiapikey, 'server-gemini-secret');
-  assert.equal(env.GROQ_MODEL, 'openai/gpt-oss-120b');
-  assert.equal(env.ALLOWED_ORIGINS, 'https://david-preview.vercel.app');
-  assert.equal(env.DAVID_ENV, 'preview');
-  assert.equal('SUPABASE_SERVICE_ROLE_KEY' in env, false);
-  assert.equal('VERCEL' in env, false);
+const BASE = 'https://davidaibanked-preview.alyidavid48.workers.dev';
+
+test('Vercel bridge forwards same-origin chat to Cloudflare without browser Origin', async () => {
+  const originalFetch = globalThis.fetch;
+  let calledUrl;
+  let calledInit;
+
+  globalThis.fetch = async (url, init) => {
+    calledUrl = String(url);
+    calledInit = init;
+    return new Response('data: {"text":"Hello"}\n\ndata: {"done":true}\n\n', {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream' }
+    });
+  };
+
+  try {
+    const request = new Request('https://david-preview.vercel.app/api/chat', {
+      method: 'POST',
+      headers: {
+        Origin: 'https://david-preview.vercel.app',
+        'Content-Type': 'application/json',
+        Accept: 'text/event-stream'
+      },
+      body: JSON.stringify({ message: 'Hello DAVID AI' })
+    });
+
+    const response = await handleVercelRequest(request, {
+      DAVID_AI_API_BASE_URL: BASE
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(calledUrl, BASE + '/api/chat');
+    assert.equal(calledInit.method, 'POST');
+    assert.equal(calledInit.headers.has('origin'), false);
+    assert.match(await response.text(), /Hello/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
-test('Vercel adapter ignores provider keys supplied in the request body', async () => {
-  const request = new Request('https://david-preview.vercel.app/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Origin: 'https://david-preview.vercel.app' },
-    body: JSON.stringify({
-      message: 'hello',
-      localGroqKey: 'attacker-controlled-key',
-      localGeminiKey: 'attacker-controlled-key'
-    })
+test('Vercel bridge rejects missing or unsafe upstream configuration', async () => {
+  const request = new Request('https://david-preview.vercel.app/api/health');
+  const missing = await handleVercelRequest(request, {});
+  assert.equal(missing.status, 503);
+
+  const unsafe = await handleVercelRequest(request, {
+    DAVID_AI_API_BASE_URL: 'http://example.com'
   });
-  const response = await handleVercelRequest(request, {
-    VERCEL_URL: 'david-preview.vercel.app'
-  });
-  assert.equal(response.status, 503);
-  const body = await response.json();
-  assert.match(body.error, /provider/i);
-  assert.doesNotMatch(JSON.stringify(body), /attacker-controlled-key/);
+  assert.equal(unsafe.status, 503);
 });
 
-test('Vercel same-origin health route returns secret-free status and CORS headers', async () => {
-  const request = new Request('https://david-preview.vercel.app/api/health', {
-    headers: { Origin: 'https://david-preview.vercel.app' }
-  });
-  const response = await handleVercelRequest(request, {
-    VERCEL_URL: 'david-preview.vercel.app',
-    VERCEL_ENV: 'preview',
-    davidaiworkgroqapikey: 'do-not-return-this'
-  });
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get('access-control-allow-origin'), 'https://david-preview.vercel.app');
-  const body = await response.json();
-  assert.equal(body.environment, 'preview');
-  assert.equal(body.providers.groqConfigured, true);
-  assert.doesNotMatch(JSON.stringify(body), /do-not-return-this/);
+test('Vercel bridge does not allow arbitrary API paths or methods', async () => {
+  const unknown = await handleVercelRequest(
+    new Request('https://david-preview.vercel.app/api/admin'),
+    { DAVID_AI_API_BASE_URL: BASE }
+  );
+  assert.equal(unknown.status, 404);
+
+  const method = await handleVercelRequest(
+    new Request('https://david-preview.vercel.app/api/chat', { method: 'DELETE' }),
+    { DAVID_AI_API_BASE_URL: BASE }
+  );
+  assert.equal(method.status, 405);
 });
 
-
-test('all Vercel endpoint modules are wired to the shared API core', async () => {
+test('Vercel endpoint modules are wired to the shared bridge', async () => {
   const routes = [
-    ['chat', chatRoute, 'POST', '/api/chat'],
-    ['vision', visionRoute, 'POST', '/api/vision'],
-    ['health', healthRoute, 'GET', '/api/health'],
-    ['memory', memoryRoute, 'POST', '/api/memory/extract'],
+    [chatRoute, 'POST', '/api/chat'],
+    [visionRoute, 'POST', '/api/vision'],
+    [healthRoute, 'GET', '/api/health'],
+    [memoryRoute, 'POST', '/api/memory/extract']
   ];
-  for (const [name, route, method, path] of routes) {
-    assert.equal(typeof route.fetch, 'function', `${name} route must export a fetch handler`);
-    const request = new Request(`https://david-preview.vercel.app${path}`, {
+
+  for (const [route, method, path] of routes) {
+    assert.equal(typeof route.fetch, 'function');
+    const request = new Request('https://david-preview.vercel.app' + path, {
       method,
-      headers: { Origin: 'https://david-preview.vercel.app', 'Content-Type': 'application/json' },
-      ...(method === 'POST' ? { body: JSON.stringify({ message: 'preview test' }) } : {})
+      headers: { 'Content-Type': 'application/json' },
+      ...(method === 'POST' ? { body: JSON.stringify({ message: 'test' }) } : {})
     });
     const response = await route.fetch(request);
-    assert.ok(response.status >= 200 && response.status < 600, `${name} route must return an HTTP response`);
+    assert.ok([502, 503].includes(response.status), path + ' should report missing local test upstream');
   }
 });
