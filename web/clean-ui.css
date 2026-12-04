@@ -22,6 +22,7 @@
   width:auto!important;
 }
 
+body:has(#voicePanel:not([hidden])) .chat-topbar{display:none!important}
 #dictationButton{display:none!important}
 .chat-messages{width:100%;max-width:920px;margin:0 auto}
 .composer{border-radius:18px!important}
