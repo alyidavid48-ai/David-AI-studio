@@ -87,3 +87,31 @@ body[data-layout="desktop"] .composer-dock{padding:12px clamp(14px,3vw,28px) 16p
   opacity:.8;
   filter:blur(.3px);
 }
+
+/* Minimal ChatGPT-style voice conversation */
+#voicePanel.voice-screen{position:fixed!important;inset:0!important;z-index:30!important;display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom);background:#101114!important}
+#voicePanel.voice-screen[hidden]{display:none!important}
+.voice-topbar{height:58px!important;min-height:58px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.voice-top-title{font-weight:500!important;letter-spacing:.4px!important}
+.voice-top-title img,.voice-top-title:after{display:none!important}
+.voice-center{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0!important}
+.voice-stage,.ui10-stage,.ui20-stage{width:min(70vw,300px,38vh)!important;max-width:300px!important;aspect-ratio:1!important;overflow:visible!important;background:transparent!important;filter:none!important}
+.voice-rings,.voice-radar-sweep,.voice-particles,.ui20-energy{display:none!important}
+.voice-da-core{width:72%!important;border:0!important;border-radius:50%!important;background:radial-gradient(circle at 38% 32%,#9ab9ff,#557fe0 28%,#3156a7 58%,#18264c 82%)!important;box-shadow:0 0 70px #416edb55!important;animation:quietBreathe 4s ease-in-out infinite!important}
+.voice-da-core img{display:none!important}
+.voice-da-core:after{content:"DA";color:#e8efff;font:300 15px system-ui,sans-serif;letter-spacing:4px;opacity:.82}
+.voice-stage[data-state="listening"] .voice-da-core{animation:quietListen 1.8s ease-in-out infinite!important}
+.voice-stage[data-state="thinking"] .voice-da-core{animation:quietThink 1.25s ease-in-out infinite alternate!important}
+.voice-stage[data-state="speaking"] .voice-da-core{animation:quietSpeak .72s ease-in-out infinite alternate!important}
+.voice-state-copy{margin:26px auto 0!important}
+.voice-state-copy strong{color:#f1f1f3!important;font-size:14px!important;font-weight:500!important;letter-spacing:.2px!important}
+.voice-state-copy span{color:#a1a1aa!important;font-size:13px!important}
+.voice-controls{gap:34px!important;padding:18px 0 calc(24px + env(safe-area-inset-bottom))!important}
+.voice-control-button{width:58px!important;height:58px!important;min-width:58px!important;min-height:58px!important;border:1px solid #41434b!important;border-radius:50%!important;background:#292b31!important;box-shadow:none!important}
+.voice-control-button.stop-control{border-color:#a83d48!important;background:#a83240!important}
+@keyframes quietBreathe{0%,100%{transform:scale(.97)}50%{transform:scale(1.025)}}
+@keyframes quietListen{0%,100%{transform:scale(1)}50%{transform:scale(1.075)}}
+@keyframes quietThink{from{transform:scale(.97)}to{transform:scale(1.04)}}
+@keyframes quietSpeak{from{transform:scale(.97)}to{transform:scale(1.09)}}
+@media(max-height:650px){.voice-stage,.ui10-stage,.ui20-stage{width:min(58vw,230px,34vh)!important}.voice-state-copy{margin-top:14px!important}}
+@media(prefers-reduced-motion:reduce){.voice-da-core{animation:none!important}}
