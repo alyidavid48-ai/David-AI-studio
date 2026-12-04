@@ -2,19 +2,40 @@
 .desktop-sidebar{display:none!important}
 .workspace-layout{display:block!important}
 .app-main{width:100%!important;max-width:920px!important;margin:0 auto!important}
-.chat-topbar{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+
+/* Three-column header: menu | brand | actions */
+.chat-topbar{
+  display:grid!important;
+  grid-template-columns:48px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+}
+.chat-topbar[hidden]{display:none!important}
+.chat-topbar .compact-brand{grid-column:2;min-width:0}
+.chat-topbar .studio-online{display:none!important}
+.chat-topbar .top-actions{
+  grid-column:3;
+  justify-self:end;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  width:auto!important;
+}
+
 #dictationButton{display:none!important}
 .chat-messages{width:100%;max-width:920px;margin:0 auto}
 .composer{border-radius:18px!important}
 .composer-note{font-size:10px;opacity:.68}
+
 body[data-layout="desktop"] .workspace-layout{display:block!important}
 body[data-layout="desktop"] .app-main{width:100%!important;max-width:920px!important;margin:0 auto!important}
-body[data-layout="desktop"] .chat-topbar{display:flex!important;min-height:60px}
+body[data-layout="desktop"] .chat-topbar{min-height:60px}
 body[data-layout="desktop"] #menuButton{display:grid!important}
 body[data-layout="desktop"] .chat-messages{padding:24px clamp(14px,3vw,28px)}
 body[data-layout="desktop"] .composer-dock{padding:12px clamp(14px,3vw,28px) 16px}
+
 @media(max-width:420px){
- .chat-topbar{min-height:56px;padding:8px 12px}
- .compact-brand strong{font-size:12px}
- .top-actions .icon-button{width:36px;height:36px;min-width:36px;min-height:36px}
+  .chat-topbar{min-height:56px;padding:8px 12px}
+  .compact-brand strong{font-size:12px}
+  .top-actions .icon-button{width:36px;height:36px;min-width:36px;min-height:36px}
 }
