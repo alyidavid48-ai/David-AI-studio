@@ -1,0 +1,20 @@
+/* DAVID AI STUDIO — clean chat-first layout */
+.desktop-sidebar{display:none!important}
+.workspace-layout{display:block!important}
+.app-main{width:100%!important;max-width:920px!important;margin:0 auto!important}
+.chat-topbar{display:flex!important;align-items:center;justify-content:space-between;gap:12px}
+#dictationButton{display:none!important}
+.chat-messages{width:100%;max-width:920px;margin:0 auto}
+.composer{border-radius:18px!important}
+.composer-note{font-size:10px;opacity:.68}
+body[data-layout="desktop"] .workspace-layout{display:block!important}
+body[data-layout="desktop"] .app-main{width:100%!important;max-width:920px!important;margin:0 auto!important}
+body[data-layout="desktop"] .chat-topbar{display:flex!important;min-height:60px}
+body[data-layout="desktop"] #menuButton{display:grid!important}
+body[data-layout="desktop"] .chat-messages{padding:24px clamp(14px,3vw,28px)}
+body[data-layout="desktop"] .composer-dock{padding:12px clamp(14px,3vw,28px) 16px}
+@media(max-width:420px){
+ .chat-topbar{min-height:56px;padding:8px 12px}
+ .compact-brand strong{font-size:12px}
+ .top-actions .icon-button{width:36px;height:36px;min-width:36px;min-height:36px}
+}

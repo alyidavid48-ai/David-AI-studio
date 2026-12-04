@@ -64,7 +64,7 @@
   function setCore(stateName, hint) {
     const labels = { ready: 'READY', listening: 'LISTENING', thinking: 'THINKING', writing: 'WRITING', speaking: 'SPEAKING', muted: 'MICROPHONE MUTED', interrupted: 'LISTENING' };
     $('coreState').textContent = labels[stateName.toLowerCase()] || stateName.toUpperCase();
-    $('coreHint').textContent = '';
+    $('coreHint').textContent = hint;
     $('voiceState').textContent = hint;
     const badge = $('voiceStateBadge');
     if (badge) badge.textContent = state.voiceSession ? stateName.toUpperCase() : 'VOICE OFF';
@@ -231,14 +231,14 @@
     try { state.threads = JSON.parse(localStorage.getItem('davidai.localThreads') || '[]'); } catch (_) { state.threads = []; }
     if (!Array.isArray(state.threads)) state.threads = [];
     renderHistory();
-    if (state.threads.length) {
-      const latest = state.threads[0]; state.currentThreadId = latest.id; restoreThread(latest);
-    } else createNewThread(false);
+    // Start a fresh conversation on every full app launch.
+    // Previous conversations remain available in history.
+    createNewThread(false);
   }
 
   function persistCurrentThread() {
     if (!state.currentThreadId) state.currentThreadId = cloud.newId();
-    const messages = [...$('chatMessages').querySelectorAll('.message')].map(node => ({role:node.classList.contains('user-message')?'user':'assistant',text:node.querySelector('p')?.textContent || ''})).filter(m=>m.text.trim());
+    const messages = [...$('chatMessages').querySelectorAll('.message')].map(node => ({role:node.classList.contains('user-message')?'user':'assistant',text:node.querySelector('p')?.textContent || ''})).filter(m=>m.text.trim() && m.text !== 'thinking...');
     if (!messages.length) return;
     const existing = state.threads.find(t=>t.id===state.currentThreadId);
     const title = (messages.find(m=>m.role==='user')?.text || 'New conversation').slice(0,52);
@@ -281,6 +281,10 @@
     const empty=document.createElement('div');empty.className='chat-empty';empty.id='chatEmpty';empty.innerHTML='<img src="./icon-192.png" alt=""><h1>What can I help with?</h1><p>Ask, create, plan or explore with DAVID AI.</p>';$('chatMessages').append(empty);
     $('promptInput').value='';$('promptInput').style.height='42px';$('sendButton').classList.remove('visible');$('composer').classList.remove('has-text');clearSelectedFile();showPanel('chatPanel');renderHistory();if(open)closeDrawer();
   }
+
+  window.addEventListener('pagehide', () => {
+    try { persistCurrentThread(); } catch (_) {}
+  });
 
   function openDrawer(){ $('drawerBackdrop').hidden=false; $('historyDrawer').classList.add('open'); $('historyDrawer').setAttribute('aria-hidden','false'); }
   function closeDrawer(){ $('historyDrawer').classList.remove('open'); $('historyDrawer').setAttribute('aria-hidden','true'); $('drawerBackdrop').hidden=true; }
@@ -556,7 +560,10 @@
     utterance.onstart = () => setCore('speaking', 'DAVID AI is speaking. Speak at any time to interrupt.');
     utterance.onend = () => {
       touchVoiceActivity();
-      if (state.voiceSession) setCore('listening', 'Voice conversation is active. You can speak at any time.');
+      if (state.voiceSession) {
+        setCore('listening', 'Voice conversation is active. You can speak at any time.');
+        if (!state.muted) startRecognition();
+      }
     };
     utterance.onerror = () => {
       if (state.voiceSession) setCore('listening', 'Voice conversation is active.');
@@ -772,9 +779,11 @@
     $('voiceMuteButton').disabled = false;
     $('voiceMuteButton').innerHTML = '<svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v4m-4 0h8"/></svg><span>Mute</span>';
     $('voiceStage').setAttribute('aria-label', 'DAVID AI voice conversation active');
-    setCore('listening', 'Microphone active.');
     touchVoiceActivity();
-    startRecognition();
+    const greeting = $('voiceLanguage').value === 'rw-RW'
+      ? 'Muraho! Ndi hano. Ni iki twakoraho?'
+      : "Hi, I'm here. What would you like to work on?";
+    speak(greeting);
   }
 
   function toggleMicrophoneMute() {
