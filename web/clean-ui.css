@@ -43,3 +43,47 @@ body[data-layout="desktop"] .composer-dock{padding:12px clamp(14px,3vw,28px) 16p
 
 /* Remove unwanted graphic inside the voice core; preserve the animated orb */
 .voice-da-core img{display:none!important}
+
+/* UI 2.0 — minimal animated intelligence core */
+.voice-stage,
+.ui20-stage{
+  background:transparent!important;
+}
+.voice-rings{
+  border:0!important;
+  box-shadow:none!important;
+  opacity:0!important;
+}
+.voice-radar-sweep{
+  inset:5%!important;
+  background:conic-gradient(
+    from 0deg,
+    transparent 0 72%,
+    #13aaff08 80%,
+    #28c9ff35 96%,
+    transparent 100%
+  )!important;
+  filter:blur(12px);
+  opacity:.65;
+}
+.voice-da-core{
+  width:40%!important;
+  border:0!important;
+  background:radial-gradient(circle,#16366b88 0, #07152f44 65%,transparent 100%)!important;
+  box-shadow:0 0 35px #087eff33,0 0 75px #075bff22!important;
+}
+.voice-da-core img{
+  display:block!important;
+  width:68%!important;
+  height:68%!important;
+  opacity:.76;
+  filter:drop-shadow(0 0 9px #078dff66)!important;
+}
+.ui20-stage .voice-da-core img{
+  width:68%!important;
+  height:68%!important;
+}
+.voice-particles{
+  opacity:.8;
+  filter:blur(.3px);
+}
