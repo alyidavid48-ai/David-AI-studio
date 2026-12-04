@@ -40,3 +40,6 @@ body[data-layout="desktop"] .composer-dock{padding:12px clamp(14px,3vw,28px) 16p
   .compact-brand strong{font-size:12px}
   .top-actions .icon-button{width:36px;height:36px;min-width:36px;min-height:36px}
 }
+
+/* Remove unwanted graphic inside the voice core; preserve the animated orb */
+.voice-da-core img{display:none!important}
